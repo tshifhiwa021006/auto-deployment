@@ -1,1 +1,34 @@
+name: Deploy to server via SSH
+on:
+  push:
+    branches: [ main ]
 
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build (adjust to your project)
+        run: |
+          # Example for Node.js — change as needed
+          npm ci
+          npm run build
+
+      - name: Run remote deploy commands
+        uses: appleboy/ssh-action@v0.1.8
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: ${{ secrets.SERVER_PORT || '22' }}
+          script: |
+            set -e
+            cd ${{ secrets.SERVER_PATH }}
+            # ensure repo exists and update
+            git fetch --all
+            git reset --hard origin/main
+            # adjust build / install / restart steps:
+            npm ci --production
+            pm2 restart my-app || pm2 start ecosystem.config.js
